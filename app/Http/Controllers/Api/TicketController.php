@@ -27,7 +27,7 @@ class TicketController extends Controller
         // Special filter: Tickets delegated by current user
         if ($request->filled('delegated_by_me')) {
             $query->delegatedBy(auth()->id());
-        } 
+        }
         // Special filter: Tickets delegated to current user
         elseif ($request->filled('delegated_to_me')) {
             $query->delegatedTo(auth()->id());
@@ -185,14 +185,14 @@ class TicketController extends Controller
     {
         $newAssignedTo = $ticket->assigned_to;
         $isAssigned = $newAssignedTo && $oldAssignedTo !== $newAssignedTo;
-        
+
         // Status changed notification
         if ($oldStatus !== $ticket->status) {
             // If also assigning, only notify creator (assignee will get assignment notification)
             $notifyAssignee = !$isAssigned;
             $this->sendStatusUpdateNotification($ticket, $oldStatus, $notifyAssignee, true);
         }
-        
+
         // Assignment notification - only send if assignee is being changed
         if ($isAssigned) {
             $this->sendAssignmentNotification($ticket, $newAssignedTo);
@@ -246,7 +246,7 @@ class TicketController extends Controller
     {
         $perPage = $request->get('per_page', 15);
         $page = $request->get('page', 1);
-        
+
         $totalActivities = $ticket->activities()->count();
         $activities = $ticket->activities()
             ->with('user')
@@ -328,7 +328,7 @@ class TicketController extends Controller
         \App\Models\Note::create([
             'ticket_id' => $ticket->id,
             'user_id' => auth()->id(),
-            'note' => "[DELEGASI] {$delegator->name} → {$newAssignee->name}\n\nReason: {$validated['reason']}",
+            'note' => "[DELEGASI] {$clickedBy->name} → {$newAssignee->name}\n\nReason: {$validated['reason']}",
             'is_internal' => true,
         ]);
 
@@ -337,12 +337,12 @@ class TicketController extends Controller
             $telegramService = app(\App\Services\TelegramService::class);
             $message = "🔄 *Tiket Didelegasikan ke Anda*\n\n";
             $message .= "Ticket: #{$ticket->ticket_number}\n";
-            $message .= "Dari: {$delegator->name}\n";
+            $message .= "Dari: {$clickedBy->name}\n";
             $message .= "Pemohon: {$ticket->pemohon}\n";
             $message .= "Lembaga: {$ticket->lembaga}\n\n";
             $message .= "*Reason:*\n{$validated['reason']}\n\n";
             $message .= "Silakan cek dan lanjutkan penanganan tiket ini.";
-            
+
             if ($newAssignee->telegram_chat_id) {
                 $telegramService->sendMessage($newAssignee->telegram_chat_id, $message);
             }
